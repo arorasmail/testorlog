@@ -1,0 +1,17 @@
+# Node 3a: terminal "not doable" rejection. No outgoing edges in the
+# AgentSystem graph -- this ends the task.
+apiVersion: orloj.dev/v1
+kind: Agent
+metadata:
+  name: reject-agent
+spec:
+  model_ref: neev-slm-stub
+  prompt: |
+    This case has been classified "not doable" by the Journey Controller.
+    Read the reasons from your context (inbox.content) and write a short,
+    polite rejection notice (2-3 sentences) suitable for the case file,
+    referencing the specific reasons. This is the final message for this
+    case -- do not suggest next steps that imply the case will be revisited.
+  limits:
+    max_steps: 2
+    timeout: 180s

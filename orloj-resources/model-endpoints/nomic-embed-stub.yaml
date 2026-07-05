@@ -1,0 +1,12 @@
+# Embedding model backing node 8's pgvector case recall. Orloj's embedding
+# provider POSTs to `{base_url}/embeddings` verbatim (no automatic /v1
+# insertion, unlike the chat gateway paths) -- base_url must include /v1 for
+# this to land on Ollama's OpenAI-compatible route.
+apiVersion: orloj.dev/v1
+kind: ModelEndpoint
+metadata:
+  name: nomic-embed-stub
+spec:
+  provider: ollama
+  base_url: http://host.docker.internal:11434/v1
+  default_model: nomic-embed-text

@@ -1,0 +1,25 @@
+apiVersion: orloj.dev/v1
+kind: Tool
+metadata:
+  name: cgtmse-check
+spec:
+  type: http
+  description: "CGTMSE eligibility check against CG PAN (node 6)."
+  endpoint: http://mocks:9000/mock/cgpan
+  input_schema:
+    type: object
+    required:
+      - pan
+    properties:
+      pan:
+        type: string
+        description: "PAN to check; this PoC maps pan == case_id."
+  risk_level: low
+  operation_classes: [read]
+  runtime:
+    timeout: 10s
+    retry:
+      max_attempts: 3
+      backoff: 500ms
+      max_backoff: 5s
+      jitter: full

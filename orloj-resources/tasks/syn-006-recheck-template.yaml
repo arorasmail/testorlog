@@ -1,0 +1,25 @@
+# Node 3b durable re-entry for SYN-006 (cures at T+1). There is no native
+# in-task sleep/timer in Orloj (see docs/pages/concepts/agents/agent-system.md
+# -- graph cycles are turn-bounded, not time-bounded), so the nudge loop is
+# realized as a periodic TaskSchedule creating a fresh Task on the same
+# meg-case-workflow graph, rather than a single task looping in place. Each
+# fire re-enters at node 2 (scoring-agent); the mock's live case_registry
+# (not this static input) is what actually carries cure/nudge-count state
+# across fires. This is a real, documented harness finding: durability here
+# comes from TaskSchedule + Postgres, not from an in-graph wait.
+apiVersion: orloj.dev/v1
+kind: Task
+metadata:
+  name: syn-006-recheck-template
+spec:
+  mode: template
+  system: meg-case-workflow
+  priority: normal
+  input:
+    case_id: SYN-006
+    product: GST_OD
+    etb_ntb: NTB
+  max_turns: 25
+  retry:
+    max_attempts: 1
+    backoff: 5s

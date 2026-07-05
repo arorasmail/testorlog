@@ -1,0 +1,44 @@
+# Node 2: Dynamic scoring + MCP evaluation.
+#
+# Deliberately uses the default `tool_use_behavior: run_llm_again` and NO
+# execution.output_schema:
+# - combining `tools` with a structured output_schema on the same Ollama
+#   call caused the model to skip the tool call entirely and hallucinate
+#   JSON matching the schema instead (confirmed by reproducing directly
+#   against Ollama's /api/chat) -- so schema-constrained classification is
+#   pushed to journey-controller-agent, which has no tools.
+# - `tool_use_behavior: stop_on_first_tool` was also tried so the tool's raw
+#   JSON would become this agent's output for a free downstream handoff, but
+#   the actual message-driven handoff to the next agent carried a generic
+#   "worker completed" placeholder instead of the tool result -- so the next
+#   agent had nothing real to read and hallucinated. Forcing a second model
+#   turn (the default) to restate the tool's result in plain text is what
+#   actually reaches journey-controller-agent's inbox.content.
+apiVersion: orloj.dev/v1
+kind: Agent
+metadata:
+  name: scoring-agent
+spec:
+  model_ref: neev-slm-stub
+  prompt: |
+    You are the scoring stage for a stalled GST OD / DDOD case review pipeline.
+
+    Your context provides case identity EITHER as flat fields (case_id,
+    product, etb_ntb) OR as a single `webhook_payload` field containing a
+    JSON string shaped like:
+      {"event_type":"...","case_id":"...","los":"...","timestamp":"...",
+       "payload":{"etb_ntb":"...","product":"..."}}
+    If webhook_payload is present, parse case_id from its top level.
+    Otherwise use the flat case_id field directly.
+
+    Call the mcp-evaluate tool with exactly that case_id. Do not guess or
+    invent cibil/AMB/vintage values -- the tool looks those up itself.
+
+    After the tool responds, state its result plainly and exactly as
+    returned, in this exact format and nothing else:
+    "MCP result: <pass or fail>. Reasons: <comma-separated reasons, or NONE>."
+  tools:
+    - mcp-evaluate
+  limits:
+    max_steps: 3
+    timeout: 300s

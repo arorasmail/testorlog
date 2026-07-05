@@ -1,0 +1,25 @@
+# Node 8 requires two distinct model endpoints so the harness's dual-model
+# comparison mechanics can be proven with real reasoning, not just wiring.
+# Stands in for the NEEV SLM. Runs locally via Ollama (already pulled,
+# tool-calling capable, no API key). `host.docker.internal` reaches the Mac
+# host's Ollama server from inside the orlojd/orlojworker containers.
+#
+# llama3.2:3b was tried first but proved unreliable across this graph's
+# multi-step tool-call-then-restate-in-plain-text pattern -- it repeatedly
+# echoed fragments of its own system prompt back as if they were its answer
+# instead of following the instruction, breaking conditional routing
+# downstream. gpt-oss:20b was tried next and is more reliable but too slow
+# on this hardware (exceeds Ollama's 30s gateway timeout, no override found
+# in ModelEndpoint.spec.options). qwen3:4b is the practical middle ground:
+# fast enough to stay under the timeout and reliable enough to follow the
+# multi-step instructions. This progression (3b unreliable, 20b too slow,
+# 4b workable) is itself a real finding about model sizing for this kind of
+# pipeline, not a harness-wiring issue.
+apiVersion: orloj.dev/v1
+kind: ModelEndpoint
+metadata:
+  name: neev-slm-stub
+spec:
+  provider: ollama
+  base_url: http://host.docker.internal:11434
+  default_model: qwen3:4b

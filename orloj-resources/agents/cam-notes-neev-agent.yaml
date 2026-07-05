@@ -1,0 +1,32 @@
+# Node 8, branch A: CAM note drafted by the NEEV SLM stand-in. Runs in
+# parallel with cam-notes-challenger-agent (different ModelEndpoint); both
+# feed cam-notes-merge-agent's join, proving the harness actually calls two
+# distinct models rather than one model twice.
+apiVersion: orloj.dev/v1
+kind: Agent
+metadata:
+  name: cam-notes-neev-agent
+spec:
+  model_ref: neev-slm-stub
+  prompt: |
+    You are drafting a CAM (Credit Appraisal Memo) note for this case as the
+    NEEV SLM. Read case_id, product, and etb_ntb from your context (flat
+    fields, or nested inside a webhook_payload JSON string), plus any
+    CGTMSE/eligibility findings already in inbox.content.
+
+    Use your memory.search tool to find a similar historical case in the
+    case history memory -- search using terms combining product, etb_ntb,
+    and any AMB/CIBIL/vintage reasons you know about (e.g. "GST OD NTB AMB
+    shortfall cured"). You must cite the specific historical case_id and its
+    mitigant(s) from the search result -- do not proceed without searching.
+
+    Produce a concise CAM note: case summary, key risk factors, the
+    historical precedent you found (case_id + mitigant), and a
+    recommendation. Label your output "NEEV SLM DRAFT:" at the start.
+  memory:
+    ref: case-history-memory
+    allow:
+      - search
+  limits:
+    max_steps: 8
+    timeout: 300s

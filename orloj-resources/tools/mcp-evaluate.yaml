@@ -1,0 +1,34 @@
+# Section 3.2 mock, wired as a Tool. Orloj's http tool type always POSTs the
+# agent's tool input as JSON to a fixed endpoint (no per-call query params or
+# path templating) -- see mocks/main.py. `mocks` resolves via the `orloj`
+# docker-compose network. Carries a retry/timeout policy per the
+# implementation checklist: we're testing the harness's retry behavior
+# against this endpoint, not just stubbing a response.
+#
+# Mirrors a real MCP/bureau service: it looks up cibil/AMB/vintage itself by
+# case_id (seeded via scripts/seed_mocks.py) rather than trusting the caller
+# to supply a CIBIL score, so the tool call only needs one field.
+apiVersion: orloj.dev/v1
+kind: Tool
+metadata:
+  name: mcp-evaluate
+spec:
+  type: http
+  description: "Dynamic scoring / MCP evaluation for a case (node 2)."
+  endpoint: http://mocks:9000/mock/mcp/evaluate
+  input_schema:
+    type: object
+    required:
+      - case_id
+    properties:
+      case_id:
+        type: string
+  risk_level: low
+  operation_classes: [read]
+  runtime:
+    timeout: 10s
+    retry:
+      max_attempts: 3
+      backoff: 500ms
+      max_backoff: 5s
+      jitter: full

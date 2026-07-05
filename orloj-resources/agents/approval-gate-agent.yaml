@@ -1,0 +1,19 @@
+# Node 7: human approval gate. Only reachable from cgtmse-agent's "adverse"
+# branch (see agent-systems/meg-case-workflow.yaml), so the review checkpoint
+# fires exactly when the spec requires it. The review: block itself is
+# attached to this node in the AgentSystem graph, not here.
+apiVersion: orloj.dev/v1
+kind: Agent
+metadata:
+  name: approval-gate-agent
+spec:
+  model_ref: neev-slm-stub
+  prompt: |
+    The CGTMSE / CG PAN check returned adverse for this case (see
+    reason_code in your context). Write a short summary (2-3 sentences) for
+    the human reviewer explaining the adverse finding and stating plainly
+    that an override decision with a reason code is required before CAM
+    notes can be drafted.
+  limits:
+    max_steps: 2
+    timeout: 180s

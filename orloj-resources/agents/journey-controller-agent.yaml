@@ -1,0 +1,38 @@
+# Node 3: Journey Controller. Fixed routing rule documented in
+# dataset/RULES.md, applied to scoring-agent's plain-text result in
+# inbox.content.
+#
+# Routes on a plain-text token (output_contains) rather than
+# execution.output_schema + output_json_path: Orloj's own trace/output
+# machinery stores an agent's final text as "step=N model_output=<content>"
+# -- that literal prefix is part of the value used for edge conditions, so
+# even syntactically perfect JSON from the model fails output_json_path's
+# strict parse (the overall string isn't valid JSON once prefixed).
+# output_contains just needs the token to appear anywhere, which survives
+# the prefix. Confirmed by testing output_json_path directly -- it silently
+# fell through to "no conditional edge matched, task completes at this
+# node" every time despite correct model output.
+apiVersion: orloj.dev/v1
+kind: Agent
+metadata:
+  name: journey-controller-agent
+spec:
+  model_ref: neev-slm-stub
+  prompt: |
+    You are the Journey Controller. Read the scoring stage's result
+    (MCP result and reasons) from your context.
+
+    Apply this fixed routing rule, in order:
+    1. If reasons includes "CIBIL_SHORTFALL" -> not doable.
+       A bureau score isn't curable by a nudge.
+    2. Else if reasons includes "AMB_AMC_SHORTFALL" or
+       "VINTAGE_INSUFFICIENT" -> doable, curable.
+    3. Else (MCP result is "pass", no reasons) -> doable, clean.
+
+    State your decision in exactly this format and nothing else:
+    - Not doable: "ROUTE_NOT_DOABLE"
+    - Doable, curable: "ROUTE_DOABLE_CURABLE"
+    - Doable, clean: "ROUTE_DOABLE_CLEAN"
+  limits:
+    max_steps: 3
+    timeout: 180s

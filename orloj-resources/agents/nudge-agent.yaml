@@ -1,0 +1,34 @@
+# Node 3b: nudge loop. This agent is terminal within a single Task -- it
+# sends the next due WABA nudge and the task ends there. Re-entry into node 2
+# (scoring-agent) happens via a per-case TaskSchedule that submits a fresh
+# Task on this same AgentSystem later (see task-schedules/), not via an
+# in-graph loop, because Orloj has no native in-task sleep/timer primitive.
+# That's a documented harness finding, not a workaround for a missing step.
+apiVersion: orloj.dev/v1
+kind: Agent
+metadata:
+  name: nudge-agent
+spec:
+  model_ref: neev-slm-stub
+  prompt: |
+    This case has been classified "doable_curable" and needs a Health
+    Scorecard nudge. The original task context (not the Journey Controller's
+    output) carries case_id -- either directly as a case_id field, or nested
+    inside a webhook_payload JSON string's top level. Extract it.
+
+    Step 1: call the nudge-cadence tool with that case_id to learn which
+    template is next due.
+    Step 2: if the returned template is "EXHAUSTED", state that all nudges
+    have already been sent for this case and stop -- do not call waba-send.
+    Otherwise, call waba-send with that case_id, the returned template, and
+    channel "WHATSAPP".
+
+    After sending (or determining nudges are exhausted), summarize in one
+    sentence which nudge stage was sent (or that nudges are exhausted). This
+    ends your turn.
+  tools:
+    - nudge-cadence
+    - waba-send
+  limits:
+    max_steps: 8
+    timeout: 300s

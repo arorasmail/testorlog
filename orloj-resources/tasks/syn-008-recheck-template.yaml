@@ -1,0 +1,18 @@
+# Node 3b durable re-entry for SYN-008 (cures at T+5). See
+# syn-006-recheck-template.yaml for the design rationale.
+apiVersion: orloj.dev/v1
+kind: Task
+metadata:
+  name: syn-008-recheck-template
+spec:
+  mode: template
+  system: meg-case-workflow
+  priority: normal
+  input:
+    case_id: SYN-008
+    product: DDOD
+    etb_ntb: ETB
+  max_turns: 25
+  retry:
+    max_attempts: 1
+    backoff: 5s

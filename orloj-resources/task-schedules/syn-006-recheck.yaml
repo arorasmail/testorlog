@@ -1,0 +1,14 @@
+# Fires every minute, standing in (compressed) for the real T+1/T+2/T+5 day
+# cadence. `concurrency_policy: forbid` (the only v1 value) means a slow
+# in-flight run naturally skips the next fire rather than piling up.
+# Suspend or delete this schedule once the case reaches a terminal node 9
+# outcome -- see scripts/run_dataset.py.
+apiVersion: orloj.dev/v1
+kind: TaskSchedule
+metadata:
+  name: syn-006-recheck
+spec:
+  task_ref: syn-006-recheck-template
+  schedule: "* * * * *"
+  concurrency_policy: forbid
+  suspend: true

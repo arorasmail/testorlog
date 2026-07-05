@@ -1,0 +1,13 @@
+# Node 8's vector case recall. Backed by the same Postgres instance Orloj
+# uses for resource state (pgvector/pgvector:pg16 image), with embeddings
+# from the local Ollama nomic-embed-text model (nomic-embed-stub). This is
+# real cosine-similarity search, not a keyword-search stand-in.
+apiVersion: orloj.dev/v1
+kind: Memory
+metadata:
+  name: case-history-memory
+spec:
+  type: vector
+  provider: pgvector
+  endpoint: postgres://orloj:orloj@postgres:5432/orloj?sslmode=disable&application_name=orloj_memory_v2
+  embedding_model: nomic-embed-stub

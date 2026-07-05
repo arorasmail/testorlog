@@ -1,0 +1,13 @@
+# Stands in for the Lending IQ challenger model referenced by node 8. A
+# different model family from neev-slm-stub (both landed on Qwen sizes after
+# the reliability/speed tradeoffs documented in neev-slm-stub.yaml, but this
+# is a distinct, newer-generation model) so a merged/compared output actually
+# proves two distinct models were called, not the same one twice.
+apiVersion: orloj.dev/v1
+kind: ModelEndpoint
+metadata:
+  name: lendingiq-challenger-stub
+spec:
+  provider: ollama
+  base_url: http://host.docker.internal:11434
+  default_model: qwen3.5:latest

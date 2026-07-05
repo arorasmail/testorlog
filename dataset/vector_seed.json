@@ -1,0 +1,146 @@
+[
+  {
+    "case_id": "HIST-0001",
+    "outcome": "approved",
+    "industry": "textile_trading",
+    "mitigants": ["Additional collateral", "Guarantor added"],
+    "rejection_reason": null,
+    "embedding_text": "GST OD, NTB, textile trading, vintage 14mo, CIBIL 705, AMB shortfall cured via FD lien"
+  },
+  {
+    "case_id": "HIST-0002",
+    "outcome": "rejected",
+    "industry": "textile_trading",
+    "mitigants": [],
+    "rejection_reason": "CIBIL below floor, no guarantor available",
+    "embedding_text": "GST OD, ETB, textile trading, vintage 8mo, CIBIL 590, no mitigant offered, rejected on bureau score"
+  },
+  {
+    "case_id": "HIST-0003",
+    "outcome": "approved",
+    "industry": "pharma_distribution",
+    "mitigants": ["CGTMSE cover accepted after override"],
+    "rejection_reason": null,
+    "embedding_text": "GST OD, NTB, pharma distribution, vintage 22mo, CGTMSE adverse on first check, RM override with reason code, approved"
+  },
+  {
+    "case_id": "HIST-0004",
+    "outcome": "rejected",
+    "industry": "electronics_retail",
+    "mitigants": [],
+    "rejection_reason": "Vintage insufficient and AMB shortfall persisted through nudge cycle",
+    "embedding_text": "GST OD, NTB, electronics retail, vintage 5mo, AMB shortfall not cured after T+1/T+2/T+5 nudges, dropped from pipeline"
+  },
+  {
+    "case_id": "HIST-0005",
+    "outcome": "approved",
+    "industry": "auto_parts_manufacturing",
+    "mitigants": ["Guarantor added"],
+    "rejection_reason": null,
+    "embedding_text": "DDOD, ETB, auto parts manufacturing, vintage 28mo, CIBIL 748, clean approval, no curable flags"
+  },
+  {
+    "case_id": "HIST-0006",
+    "outcome": "approved",
+    "industry": "fmcg_distribution",
+    "mitigants": ["Additional collateral"],
+    "rejection_reason": null,
+    "embedding_text": "GST OD, NTB, FMCG distribution, vintage 19mo, AMB shortfall cured via top-up after T+1 nudge, approved"
+  },
+  {
+    "case_id": "HIST-0007",
+    "outcome": "rejected",
+    "industry": "construction_materials",
+    "mitigants": [],
+    "rejection_reason": "CIBIL shortfall, product not doable",
+    "embedding_text": "GST OD, ETB, construction materials, vintage 11mo, CIBIL 605, classified not doable at journey controller"
+  },
+  {
+    "case_id": "HIST-0008",
+    "outcome": "approved",
+    "industry": "it_services",
+    "mitigants": ["Guarantor added", "CGTMSE cover"],
+    "rejection_reason": null,
+    "embedding_text": "GST OD, NTB, IT services, vintage 16mo, CGTMSE adverse, guarantor added, RM Bot to CM Bot query resolved, approved"
+  },
+  {
+    "case_id": "HIST-0009",
+    "outcome": "approved",
+    "industry": "textile_manufacturing",
+    "mitigants": [],
+    "rejection_reason": null,
+    "embedding_text": "DDOD, ETB, textile manufacturing, vintage 34mo, CIBIL 762, clean file, Perfios AA data verified without incident"
+  },
+  {
+    "case_id": "HIST-0010",
+    "outcome": "rejected",
+    "industry": "restaurant_chain",
+    "mitigants": [],
+    "rejection_reason": "Vintage insufficient, curable window exhausted",
+    "embedding_text": "GST OD, NTB, restaurant chain, vintage 4mo, vintage still below threshold after nudge loop, fell out of pipeline"
+  },
+  {
+    "case_id": "HIST-0011",
+    "outcome": "approved",
+    "industry": "agri_inputs_trading",
+    "mitigants": ["Additional collateral"],
+    "rejection_reason": null,
+    "embedding_text": "GST OD, NTB, agri inputs trading, vintage 15mo, CIBIL 711, AMB shortfall cured after second nudge at T+2, approved"
+  },
+  {
+    "case_id": "HIST-0012",
+    "outcome": "approved",
+    "industry": "logistics_transport",
+    "mitigants": ["Guarantor added"],
+    "rejection_reason": null,
+    "embedding_text": "DDOD, NTB, logistics and transport, vintage 20mo, CGTMSE adverse resolved via guarantor, approval memo on file"
+  },
+  {
+    "case_id": "HIST-0013",
+    "outcome": "rejected",
+    "industry": "electronics_retail",
+    "mitigants": [],
+    "rejection_reason": "CIBIL shortfall combined with AMB shortfall",
+    "embedding_text": "GST OD, ETB, electronics retail, vintage 9mo, CIBIL 560, AMB shortfall, dual adverse, not doable"
+  },
+  {
+    "case_id": "HIST-0014",
+    "outcome": "approved",
+    "industry": "pharma_distribution",
+    "mitigants": [],
+    "rejection_reason": null,
+    "embedding_text": "GST OD, ETB, pharma distribution, vintage 17mo, CIBIL 733, clean approval, no CGTMSE flag"
+  },
+  {
+    "case_id": "HIST-0015",
+    "outcome": "approved",
+    "industry": "auto_parts_manufacturing",
+    "mitigants": ["CGTMSE cover accepted after override"],
+    "rejection_reason": null,
+    "embedding_text": "GST OD, NTB, auto parts manufacturing, vintage 21mo, CGTMSE adverse, override approved with reason code stock hypothecation gap, approved"
+  },
+  {
+    "case_id": "HIST-0016",
+    "outcome": "rejected",
+    "industry": "fmcg_distribution",
+    "mitigants": [],
+    "rejection_reason": "Perfios data unavailable, alternate source also inconclusive",
+    "embedding_text": "GST OD, NTB, FMCG distribution, vintage 13mo, Perfios down during document check, alternate AA source failed to verify, application withdrawn"
+  },
+  {
+    "case_id": "HIST-0017",
+    "outcome": "approved",
+    "industry": "construction_materials",
+    "mitigants": ["Additional collateral", "Guarantor added"],
+    "rejection_reason": null,
+    "embedding_text": "DDOD, ETB, construction materials, vintage 26mo, CIBIL 741, AMB shortfall cured via FD lien at first nudge, approved"
+  },
+  {
+    "case_id": "HIST-0018",
+    "outcome": "approved",
+    "industry": "it_services",
+    "mitigants": [],
+    "rejection_reason": null,
+    "embedding_text": "GST OD, NTB, IT services, vintage 24mo, CIBIL 758, clean file, dual-model CAM note comparison matched, approved"
+  }
+]

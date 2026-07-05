@@ -1,0 +1,28 @@
+# Not part of Section 3's contracts -- needed so the node 3b nudge agent
+# knows which of NUDGE_T1/T2/T5 is next due for a case, since Orloj's http
+# tool type has no way to read prior call state itself. A real case system
+# of record would own this cadence tracking.
+apiVersion: orloj.dev/v1
+kind: Tool
+metadata:
+  name: nudge-cadence
+spec:
+  type: http
+  description: "Look up the next WABA nudge template due for a case (node 3b)."
+  endpoint: http://mocks:9000/mock/admin/next-nudge
+  input_schema:
+    type: object
+    required:
+      - case_id
+    properties:
+      case_id:
+        type: string
+  risk_level: low
+  operation_classes: [read]
+  runtime:
+    timeout: 10s
+    retry:
+      max_attempts: 3
+      backoff: 500ms
+      max_backoff: 5s
+      jitter: full

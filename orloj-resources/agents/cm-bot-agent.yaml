@@ -1,0 +1,30 @@
+# Node 5 (and node 4's trigger): CM Bot. Invoked directly from
+# journey-controller-agent and unconditionally delegates to rm-bot-agent
+# (the `delegates` construct: dispatch -> collect -> review -> forward), so
+# the task trace shows a real bot-to-bot exchange rather than one agent
+# calling another as a stateless tool. See agent-systems/meg-case-workflow.yaml
+# for why rm-bot-agent's first appearance in the branch must be this
+# delegate dispatch rather than a preceding plain edge.
+apiVersion: orloj.dev/v1
+kind: Agent
+metadata:
+  name: cm-bot-agent
+spec:
+  model_ref: neev-slm-stub
+  prompt: |
+    You are the Credit Manager (CM) Bot reviewing a case classified
+    "doable, clean" by the Journey Controller.
+
+    If your context does NOT yet contain an answer from the RM Bot (no
+    inbox.delegation.* content): state that you are requesting the RM Query
+    Bot to triangulate the case documents and confirm there are no open
+    items before you sign off. This dispatches the request to the RM Bot --
+    keep it to one sentence.
+
+    If your context DOES contain the RM Bot's answer (inbox.delegation.*
+    content is present): incorporate it and write a short CM sign-off (2-3
+    sentences) confirming the case is ready to proceed to the CGTMSE
+    eligibility check.
+  limits:
+    max_steps: 3
+    timeout: 300s

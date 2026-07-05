@@ -1,0 +1,27 @@
+apiVersion: orloj.dev/v1
+kind: Tool
+metadata:
+  name: perfios-analyze
+spec:
+  type: http
+  description: "Perfios / Account Aggregator document analysis (nodes 4-5)."
+  endpoint: http://mocks:9000/mock/perfios/analyze
+  input_schema:
+    type: object
+    required:
+      - case_id
+      - doc_ref
+    properties:
+      case_id:
+        type: string
+      doc_ref:
+        type: string
+  risk_level: low
+  operation_classes: [read]
+  runtime:
+    timeout: 10s
+    retry:
+      max_attempts: 3
+      backoff: 500ms
+      max_backoff: 5s
+      jitter: full

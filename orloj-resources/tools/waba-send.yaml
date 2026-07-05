@@ -1,0 +1,36 @@
+apiVersion: orloj.dev/v1
+kind: Tool
+metadata:
+  name: waba-send
+spec:
+  type: http
+  description: "Send a WhatsApp nudge template for a case (node 3b)."
+  endpoint: http://mocks:9000/mock/waba/send
+  input_schema:
+    type: object
+    required:
+      - case_id
+      - template
+      - channel
+    properties:
+      case_id:
+        type: string
+      template:
+        type: string
+        enum:
+          - NUDGE_T1
+          - NUDGE_T2
+          - NUDGE_T5
+      channel:
+        type: string
+        enum:
+          - WHATSAPP
+  risk_level: low
+  operation_classes: [write]
+  runtime:
+    timeout: 10s
+    retry:
+      max_attempts: 3
+      backoff: 500ms
+      max_backoff: 5s
+      jitter: full

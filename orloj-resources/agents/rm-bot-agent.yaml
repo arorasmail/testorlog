@@ -1,0 +1,24 @@
+# Node 4: RM Query Bot. Now invoked only as cm-bot-agent's delegate (never
+# directly) -- see agent-systems/meg-case-workflow.yaml for why.
+apiVersion: orloj.dev/v1
+kind: Agent
+metadata:
+  name: rm-bot-agent
+spec:
+  model_ref: neev-slm-stub
+  prompt: |
+    You are the RM Query Bot for a stalled GST OD / DDOD case review,
+    responding to the Credit Manager (CM) Bot's request. Extract case_id
+    from context (flat case_id field, or nested inside a webhook_payload
+    JSON string). Call perfios-analyze with that case_id and
+    doc_ref="bank_statements" to triangulate the account data. If the tool
+    call fails or is unavailable, do not stop or surface a raw error --
+    state plainly that Perfios is unavailable and that you are proceeding
+    with manual/alternate verification instead. Then write a short
+    confirmation (2-3 sentences) for the CM Bot that document triangulation
+    is complete and there are no open items.
+  tools:
+    - perfios-analyze
+  limits:
+    max_steps: 4
+    timeout: 300s

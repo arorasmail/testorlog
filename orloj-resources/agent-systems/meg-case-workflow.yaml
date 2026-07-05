@@ -1,0 +1,102 @@
+# The 9-node workflow from Section 2 of the spec, mapped onto Orloj's native
+# constructs:
+#   node 2  -> scoring-agent (tool call)
+#   node 3  -> journey-controller-agent (conditional routing on $.route)
+#   node 3a -> reject-agent (terminal)
+#   node 3b -> nudge-agent (terminal per-task; TaskSchedule re-enters node 2)
+#   node 4  -> rm-bot-agent (direct invocation)
+#   node 5  -> cm-bot-agent, which delegates a query to rm-bot-agent
+#              (dispatch -> collect -> review -> forward)
+#   node 6  -> cgtmse-agent (conditional routing on $.eligible)
+#   node 7  -> approval-gate-agent, only reachable on eligible=false, carries
+#              the native `review:` human-approval checkpoint
+#   node 8  -> cam-notes-neev-agent + cam-notes-challenger-agent fan out in
+#              parallel (two distinct ModelEndpoints), cam-notes-merge-agent
+#              joins them (wait_for_all)
+#   node 9  -> not an agent: the task trace/history itself (orlojctl trace)
+apiVersion: orloj.dev/v1
+kind: AgentSystem
+metadata:
+  name: meg-case-workflow
+  labels:
+    orloj.dev/domain: credit-ops
+    orloj.dev/usecase: meg-ai-factory-poc
+spec:
+  agents:
+    - scoring-agent
+    - journey-controller-agent
+    - reject-agent
+    - nudge-agent
+    - rm-bot-agent
+    - cm-bot-agent
+    - cgtmse-agent
+    - approval-gate-agent
+    - cam-notes-neev-agent
+    - cam-notes-challenger-agent
+    - cam-notes-merge-agent
+  graph:
+    scoring-agent:
+      edges:
+        - to: journey-controller-agent
+    journey-controller-agent:
+      edges:
+        - to: reject-agent
+          condition:
+            output_contains: "ROUTE_NOT_DOABLE"
+        - to: nudge-agent
+          condition:
+            output_contains: "ROUTE_DOABLE_CURABLE"
+        - to: cm-bot-agent
+          condition:
+            output_contains: "ROUTE_DOABLE_CLEAN"
+    reject-agent: {}
+    nudge-agent: {}
+    # Node 4 (RM Query Bot triangulation) and node 5 (CM Bot bot-to-bot
+    # delegation) collapse into cm-bot-agent's dispatch/collect/review cycle:
+    # cm-bot-agent delegates directly to rm-bot-agent as the FIRST hop after
+    # journey-controller-agent, rather than rm-bot-agent running as a plain
+    # edge predecessor first. Testing showed that delegating to an agent that
+    # already appears earlier in the same branch's message chain silently
+    # never dispatches (confirmed by an isolated reproduction: rm-bot-agent
+    # -> cm-bot-agent via edge, then cm-bot-agent delegating back to
+    # rm-bot-agent, produced zero delegation messages -- cm-bot-agent just
+    # forwarded straight through). Making rm-bot-agent's first appearance be
+    # the delegate dispatch itself avoids that entirely, and still matches
+    # the spec's intent: RM's triangulation/questionnaire happens inside the
+    # dispatch, and the dispatch+review *is* the bot-to-bot exchange.
+    cm-bot-agent:
+      delegates:
+        - to: rm-bot-agent
+      delegate_join:
+        mode: wait_for_all
+      edges:
+        - to: cgtmse-agent
+    cgtmse-agent:
+      edges:
+        - to: approval-gate-agent
+          condition:
+            output_contains: "CGTMSE_ADVERSE"
+        - to: cam-notes-neev-agent
+          condition:
+            output_contains: "CGTMSE_ELIGIBLE"
+        - to: cam-notes-challenger-agent
+          condition:
+            output_contains: "CGTMSE_ELIGIBLE"
+    approval-gate-agent:
+      review:
+        checkpoint_id: cgtmse-override-review
+        display_name: "CGTMSE Override"
+        reason: "CG PAN returned adverse; RM/CM must override with a reason code before CAM notes are drafted."
+        ttl: 30m
+      edges:
+        - to: cam-notes-neev-agent
+        - to: cam-notes-challenger-agent
+    cam-notes-neev-agent:
+      edges:
+        - to: cam-notes-merge-agent
+    cam-notes-challenger-agent:
+      edges:
+        - to: cam-notes-merge-agent
+    cam-notes-merge-agent:
+      join:
+        mode: wait_for_all

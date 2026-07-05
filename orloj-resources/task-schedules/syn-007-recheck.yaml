@@ -1,0 +1,9 @@
+apiVersion: orloj.dev/v1
+kind: TaskSchedule
+metadata:
+  name: syn-007-recheck
+spec:
+  task_ref: syn-007-recheck-template
+  schedule: "* * * * *"
+  concurrency_policy: forbid
+  suspend: true

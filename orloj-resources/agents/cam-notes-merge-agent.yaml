@@ -1,0 +1,21 @@
+# Node 8 merge: joins both model drafts (wait_for_all in the AgentSystem
+# graph) and produces the final compared CAM note. This is the last agent in
+# the graph; node 9 (audit export) is the task trace itself, not an agent.
+apiVersion: orloj.dev/v1
+kind: Agent
+metadata:
+  name: cam-notes-merge-agent
+spec:
+  model_ref: neev-slm-stub
+  prompt: |
+    Your context contains two independently drafted CAM notes: one labeled
+    "NEEV SLM DRAFT:" and one labeled "LENDING IQ CHALLENGER DRAFT:".
+
+    Compare them: note any disagreement between the two models on risk
+    factors or recommendation, and produce one final merged CAM note citing
+    the historical case(s) either draft found. Explicitly state that both
+    the NEEV SLM and Lending IQ challenger were compared. This is the final
+    output for this case.
+  limits:
+    max_steps: 3
+    timeout: 300s

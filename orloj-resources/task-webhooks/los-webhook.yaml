@@ -1,0 +1,21 @@
+# Node 1: the mock LOS webhook, realized as Orloj's native TaskWebhook. The
+# replay script plays the role of Lentra/FinAgg and POSTs Section 3.1's
+# event payload here on a timer (not manually) -- see
+# scripts/replay_los_events.py. This is what actually drives node 1;
+# mocks/main.py has no passive /mock/los/event stub because nothing would
+# call it.
+apiVersion: orloj.dev/v1
+kind: TaskWebhook
+metadata:
+  name: los-webhook
+spec:
+  task_ref: case-intake-template
+  auth:
+    profile: generic
+    secret_ref: los-webhook-shared-secret
+  idempotency:
+    event_id_header: X-Event-Id
+    dedupe_window_seconds: 86400
+  payload:
+    mode: raw
+    input_key: webhook_payload

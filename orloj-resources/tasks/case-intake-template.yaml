@@ -1,0 +1,20 @@
+# Node 1's task template. TaskWebhook (los-webhook.yaml) creates a concrete
+# Task from this on every signed LOS delivery -- the raw event body lands
+# under input.webhook_payload as a JSON string; scoring-agent parses it (see
+# agents/scoring-agent.yaml). max_turns is set generously because the graph
+# has a real cycle: cm-bot-agent delegates to rm-bot-agent and the runtime
+# routes the reply back automatically.
+apiVersion: orloj.dev/v1
+kind: Task
+metadata:
+  name: case-intake-template
+spec:
+  mode: template
+  system: meg-case-workflow
+  priority: high
+  input:
+    webhook_payload: ""
+  max_turns: 25
+  retry:
+    max_attempts: 2
+    backoff: 5s

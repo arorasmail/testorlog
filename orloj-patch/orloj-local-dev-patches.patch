@@ -1,0 +1,66 @@
+diff --git a/runtime/model_gateway_router.go b/runtime/model_gateway_router.go
+index 9736d78..0a16a05 100644
+--- a/runtime/model_gateway_router.go
++++ b/runtime/model_gateway_router.go
+@@ -3,8 +3,11 @@ package agentruntime
+ import (
+ 	"context"
+ 	"fmt"
++	"os"
++	"strconv"
+ 	"strings"
+ 	"sync"
++	"time"
+ 
+ 	"github.com/OrlojHQ/orloj/resources"
+ )
+@@ -166,6 +169,18 @@ func (r *ModelRouter) gatewayForEndpoint(ctx context.Context, endpoint resources
+ 	cfg.BaseURL = strings.TrimSpace(endpoint.Spec.BaseURL)
+ 	cfg.DefaultModel = strings.TrimSpace(endpoint.Spec.DefaultModel)
+ 	cfg.Options = endpoint.Spec.Options
++	// PATCH (local dev / PoC use only): ModelEndpoint has no configurable
++	// request timeout field, so every provider gateway is hardcoded to
++	// DefaultModelGatewayConfig's 30s regardless of model speed. That's too
++	// short for larger/local (e.g. Ollama "thinking") models. This env var
++	// gate adds an override without changing the 30s default. Documented
++	// harness gap found during the MEG AI Factory PoC, not an upstream
++	// Orloj feature.
++	if raw := strings.TrimSpace(os.Getenv("ORLOJ_MODEL_GATEWAY_TIMEOUT_SECONDS")); raw != "" {
++		if secs, err := strconv.Atoi(raw); err == nil && secs > 0 {
++			cfg.Timeout = time.Duration(secs) * time.Second
++		}
++	}
+ 	if endpoint.Spec.AllowPrivate != nil {
+ 		cfg.AllowPrivate = *endpoint.Spec.AllowPrivate
+ 	} else if provider == "ollama" {
+diff --git a/runtime/tool_runtime_http.go b/runtime/tool_runtime_http.go
+index 715c13a..d64a654 100644
+--- a/runtime/tool_runtime_http.go
++++ b/runtime/tool_runtime_http.go
+@@ -8,6 +8,7 @@ import (
+ 	"fmt"
+ 	"io"
+ 	"net/http"
++	"os"
+ 	"strings"
+ 
+ 	"github.com/OrlojHQ/orloj/resources"
+@@ -17,7 +18,18 @@ import (
+ // SSRF policy at dial time. The returned client matches the requested
+ // allowPrivate policy so that call-time validation and dial-time
+ // enforcement agree.
++//
++// PATCH (local dev / PoC use only): unlike ModelEndpoint and A2A, plain HTTP
++// tools ship with no flag equivalent to --a2a-allow-private-endpoints, which
++// makes it impossible to point a Tool at a private-network dev/mock service
++// (e.g. a docker-compose sibling container). This env var gate adds that
++// missing escape hatch without changing the default -- still secure by
++// default, opt-in only. Documented harness gap found during the MEG AI
++// Factory PoC, not an upstream Orloj feature.
+ func defaultToolHTTPClient(allowPrivate bool) *http.Client {
++	if !allowPrivate && strings.EqualFold(strings.TrimSpace(os.Getenv("ORLOJ_TOOL_ALLOW_PRIVATE_ENDPOINTS")), "true") {
++		allowPrivate = true
++	}
+ 	return DefaultSafeHTTPClient(allowPrivate)
+ }
+ 

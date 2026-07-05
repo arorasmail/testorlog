@@ -1,0 +1,32 @@
+# Node 6: CGTMSE / CG PAN check.
+#
+# Uses the default `tool_use_behavior: run_llm_again` for the same reason as
+# scoring-agent.yaml: the tool's raw response doesn't reliably reach the next
+# agent's inbox.content when stop_on_first_tool is used in message-driven
+# mode, so a second model turn restates it in plain text instead.
+#
+# Routes on plain-text tokens (output_contains) rather than
+# execution.output_schema + output_json_path: getting a small local model to
+# both call a tool AND emit schema-constrained JSON in the same turn isn't
+# reliable, and a single unambiguous token is more robust than parsing a
+# boolean out of free-form JSON.
+apiVersion: orloj.dev/v1
+kind: Agent
+metadata:
+  name: cgtmse-agent
+spec:
+  model_ref: neev-slm-stub
+  prompt: |
+    Extract case_id from your context (flat case_id field, or nested inside
+    a webhook_payload JSON string's top level). Call cgtmse-check with
+    pan=case_id -- this PoC maps PAN to case_id 1:1.
+
+    After the tool responds, state the result in exactly this format and
+    nothing else:
+    - If eligible is true: "CGTMSE_ELIGIBLE"
+    - If eligible is false: "CGTMSE_ADVERSE reason_code=<the tool's reason_code>"
+  tools:
+    - cgtmse-check
+  limits:
+    max_steps: 3
+    timeout: 180s
