@@ -1,8 +1,25 @@
-# Stands in for the Lending IQ challenger model referenced by node 8. A
-# different model family from neev-slm-stub (both landed on Qwen sizes after
-# the reliability/speed tradeoffs documented in neev-slm-stub.yaml, but this
-# is a distinct, newer-generation model) so a merged/compared output actually
-# proves two distinct models were called, not the same one twice.
+# Stands in for the Lending IQ challenger model referenced by node 8.
+#
+# Tried in order:
+# 1. qwen3.5:latest -- genuinely distinct, but 8.6GB resident doesn't fit
+#    alongside qwen3:4b (~3GB) on this machine's 16GB RAM. Alternating
+#    between the two caused Ollama to evict/reload constantly, degrading
+#    even unrelated qwen3:4b agents (journey-controller-agent started
+#    timing out on plain routing calls). See FINDINGS.md #10.
+# 2. llama3.2:latest -- small enough to coexist, but produces unreliable
+#    tool-calling: a direct comparison showed it wraps flat string
+#    arguments in an extra {"type":..., "value":...} object instead of a
+#    plain string, and in production (with all 5 memory.* tools available
+#    simultaneously) it emitted a malformed "tools.memory.search" tool
+#    name instead of "memory.search", getting rejected by Orloj's tool
+#    permission check outright. qwen3:4b and qwen3.5:0.8b both produced
+#    clean, correctly-typed calls in the same test -- likely a
+#    vendor/training-lineage difference (Qwen vs. Llama), not a fluke.
+# 3. qwen3.5:0.8b (current) -- ~1GB resident, easily coexists with
+#    qwen3:4b; same tool-calling conventions so it reliably names/formats
+#    calls correctly; still a genuinely different model (different
+#    generation and size) so the dual-model comparison isn't calling the
+#    same weights twice.
 apiVersion: orloj.dev/v1
 kind: ModelEndpoint
 metadata:
@@ -10,4 +27,4 @@ metadata:
 spec:
   provider: ollama
   base_url: http://host.docker.internal:11434
-  default_model: qwen3.5:latest
+  default_model: qwen3.5:0.8b

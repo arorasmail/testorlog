@@ -9,5 +9,5 @@ metadata:
 spec:
   type: vector
   provider: pgvector
-  endpoint: postgres://orloj:orloj@postgres:5432/orloj?sslmode=disable&application_name=orloj_memory_v2
+  endpoint: postgres://orloj:orloj@postgres:5432/orloj?sslmode=disable&application_name=orloj_memory_v4
   embedding_model: nomic-embed-stub

@@ -1,0 +1,86 @@
+[
+  {
+    "case_id": "SYN-001",
+    "expected_path": "not_doable",
+    "expected_terminal_node": "3a",
+    "task_name": "run-meg-case-workflow-1783446382567",
+    "actual_phase": "DeadLetter"
+  },
+  {
+    "case_id": "SYN-002",
+    "expected_path": "not_doable",
+    "expected_terminal_node": "3a",
+    "task_name": "run-meg-case-workflow-1783447252753",
+    "actual_phase": "Succeeded"
+  },
+  {
+    "case_id": "SYN-003",
+    "expected_path": "doable_clean",
+    "expected_terminal_node": 9,
+    "task_name": "run-meg-case-workflow-1783447462862",
+    "actual_phase": "DeadLetter"
+  },
+  {
+    "case_id": "SYN-004",
+    "expected_path": "doable_clean",
+    "expected_terminal_node": 9,
+    "task_name": "run-meg-case-workflow-1783448163047",
+    "actual_phase": "Succeeded"
+  },
+  {
+    "case_id": "SYN-005",
+    "expected_path": "doable_clean",
+    "expected_terminal_node": 9,
+    "task_name": "run-meg-case-workflow-1783448613147",
+    "actual_phase": "Succeeded"
+  },
+  {
+    "case_id": "SYN-006",
+    "expected_path": "doable_curable",
+    "expected_terminal_node": 9,
+    "task_name": "run-meg-case-workflow-1783449433338",
+    "actual_phase": "Succeeded"
+  },
+  {
+    "case_id": "SYN-007",
+    "expected_path": "doable_curable",
+    "expected_terminal_node": 9,
+    "task_name": "run-meg-case-workflow-1783449593442",
+    "actual_phase": "Succeeded"
+  },
+  {
+    "case_id": "SYN-008",
+    "expected_path": "doable_curable",
+    "expected_terminal_node": 9,
+    "task_name": "run-meg-case-workflow-1783449933635",
+    "actual_phase": "Succeeded"
+  },
+  {
+    "case_id": "SYN-009",
+    "expected_path": "doable_clean",
+    "expected_terminal_node": 9,
+    "task_name": "run-meg-case-workflow-1783450143820",
+    "actual_phase": "Running"
+  },
+  {
+    "case_id": "SYN-010",
+    "expected_path": "doable_clean",
+    "expected_terminal_node": 9,
+    "task_name": "run-meg-case-workflow-1783451343986",
+    "actual_phase": "Succeeded"
+  },
+  {
+    "case_id": "SYN-011",
+    "expected_path": "doable_clean",
+    "expected_terminal_node": 9,
+    "task_name": "run-meg-case-workflow-1783451574050",
+    "actual_phase": "Succeeded"
+  },
+  {
+    "case_id": "SYN-012",
+    "expected_path": "doable_clean",
+    "expected_terminal_node": 9,
+    "task_name": "run-meg-case-workflow-1783452144245",
+    "actual_phase": "Running"
+  }
+]

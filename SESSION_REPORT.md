@@ -229,30 +229,81 @@ model-capability observations (not harness bugs) about `llama3.2`/`gpt-oss`/`qwe
 
 ## 4. Tests run and results
 
+### 4.1 Initial branch-type validation (first pass)
+
 Every distinct branch type in the spec's 9-node graph was independently
 exercised at least once, against real tool calls and real model reasoning
 (verified by cross-checking the mock's own call log against what the model
-claimed happened, not just trusting the model's narration).
+claimed happened, not just trusting the model's narration): not_doable
+(SYN-001), doable_clean full chain (SYN-003), doable_curable nudge/cure
+(SYN-006), CGTMSE-adverse + approval (SYN-009/010), and `perfios_down`
+resilience (SYN-011). This pass established the core mechanics worked and
+surfaced findings #1-9 (Section 3).
 
-| Case | Path under test | Result |
+### 4.2 Full 12-case sweep, and a second round of debugging
+
+Asked to run the complete dataset, `scripts/run_dataset.py` was launched
+across **four separate attempts** before producing a trustworthy result,
+each interrupted by a distinct, real problem:
+
+1. **First attempt** hit the model-memory-thrashing issue (`qwen3.5:latest`
+   too large to coexist with `qwen3:4b` on 16GB RAM) — finding #10.
+2. **Second attempt** (after swapping to `llama3.2`) hit a tool-calling
+   format bug in that model — finding #10 continued.
+3. **Third attempt** (after swapping to `qwen3.5:0.8b`, and evaluating and
+   rejecting `granite4.1:3b` along the way — finding #11) ran cleanly for
+   several cases, then a case was silently misclassified. Root-caused to a
+   **stray, unrelated process from a parallel Google ADK PoC investigation**
+   squatting on the mocks' port (`:9000`) since the day before, with its own
+   independent copy of the mocks code and its own independent in-memory
+   state — every request to `127.0.0.1:9000` was landing on one of *two*
+   processes at random. Confirmed via `lsof -i :9000`, killed the stray
+   process, verified 10/10 consistent reads afterward — finding #12.
+4. **A user-initiated system restart** (to free up memory) interrupted the
+   sweep mid-run; recovering required the standard post-restart Memory
+   reconcile fix (finding #6) plus re-verifying the port conflict hadn't
+   returned (it hadn't — that process lived in `/tmp` and didn't survive
+   the restart).
+5. **The final, authoritative sweep** ran to completion across all 12
+   cases. Even here, `orlojctl`'s task phase alone proved unreliable:
+   three "Succeeded" cases were actually silent misroutes, caught only by
+   reading the actual output text against each case's known expected
+   values — see EVIDENCE.md's per-case table for the full breakdown.
+
+**Final tally (12/12, each individually verified):**
+
+| Outcome | Count | Cases |
 |---|---|---|
-| SYN-001 | not_doable (CIBIL_SHORTFALL) | **Pass.** scoring-agent called mcp-evaluate for real; journey-controller-agent correctly classified `ROUTE_NOT_DOABLE` from the real reasons; reject-agent produced a correct, specific rejection notice. |
-| SYN-003 | doable_clean, full node 4→9 chain | **Pass** (dual-model + vector recall). First full completion reached cam-notes-merge-agent with a genuine two-model comparison citing both drafts. (This specific run predates the delegation redesign — see SYN-011 for delegation evidence on the corrected graph.) |
-| SYN-006 | doable_curable, node 3b nudge/cure | **Pass.** Clean run: nudge-agent called `nudge-cadence` (returned NUDGE_T1) then `waba-send`; the mock's cure mechanic fired (amb_amc_status flipped shortfall→met); confirmed via a follow-up `mcp-evaluate` call now returning `"pass"` — proving a fresh node-2 re-entry would route the case clean. |
-| SYN-009 | doable_clean, CGTMSE adverse → approval | **Anomalous**, not used as evidence — see finding #12 above. |
-| SYN-010 | doable_clean, CGTMSE adverse → approval | **Pass.** This is the trustworthy approval-gate evidence: paused in `WaitingApproval` through a full 15-minute unattended client timeout with zero auto-resolution; resumed immediately on explicit `orlojctl approve --decided-by --reason`, both recorded on the `TaskApproval` resource. |
-| SYN-011 | doable_clean, `perfios_down` fault injection | **Pass** (resilience). rm-bot-agent's `perfios-analyze` call hit a genuine mock 503; the model responded "Perfios is currently unavailable... proceeding with manual verification" and the pipeline continued correctly through cgtmse-agent (`CGTMSE_ELIGIBLE`) into node 8. Delegation on this run used the corrected graph and dispatched correctly. Node 8 never finished, though — cam-notes-neev-agent's retry logged "attempt started" and then nothing; over two hours later the worker was confirmed genuinely idle (healthy heartbeat, `current=0 max=4`) rather than still processing. The message was orphaned with no automatic recovery and no error surfaced anywhere — see finding #9. Canceled manually. Doesn't block the dual-model/vector-recall claim, which SYN-003 already proved independently. |
-| Isolated delegation tests (3, throwaway) | `delegates` mechanism in isolation | Used to pin down finding #8 — see Section 3. Resources deleted after diagnosis. |
+| Fully correct, clean end-to-end | 6 | SYN-002, 005, 006, 007, 008, 011 |
+| Silently misrouted (model hallucination, not a harness bug) | 3 | SYN-001, 004, 010 |
+| Approval-fan-out orphan (harness bug, reproducible) | 2 | SYN-009, 012 |
+| Ordinary timeout after correct routing | 1 | SYN-003 |
 
-**Not run this session:** SYN-002, SYN-004, SYN-005, SYN-007, SYN-008,
-SYN-012 (each exercises a branch type already covered above), and a live
-TaskSchedule restart-survival test (kill `orlojworker` mid-nudge-wait,
-confirm it resumes correctly) — the schedules are wired
-(`orloj-resources/task-schedules/`) but not yet fire-tested through an
-actual restart. Both are straightforward to run via `scripts/run_dataset.py`
-in a future session; the limiting factor was per-case wall-clock time
-(15-25 minutes at current local-model speeds), not open technical
-questions.
+The **model-hallucination misroute** (finding, Section 5) is `qwen3:4b`
+occasionally emitting a raw, unexecuted tool-call-shaped JSON blob instead
+of restating the actual tool result in plain text as instructed — the
+downstream classifier then has no real signal and defaults to the wrong
+route, with zero error anywhere in the trace. Confirmed harness-independent
+by cross-checking the mock's call log: the tool was called correctly and
+returned the correct data every time; only the model's *restatement* of
+that data failed.
+
+The **approval-fan-out orphan** hardened from "suspected" to "confirmed,
+reproducible" over the course of this investigation: it occurred 4 times
+out of 4 attempts where a fan-out was dispatched immediately following an
+approval-checkpoint resume (SYN-009 twice across two sweep attempts,
+SYN-010 once, SYN-012 once), including once after a full system restart
+with a completely different Ollama memory state — ruling out leftover
+state as the explanation. Meanwhile direct (non-approval) fan-outs to the
+exact same two agents succeeded in every attempt but one, all session. The
+approval mechanic itself (pause, resume, decision + reason code recorded)
+worked correctly every single time; it's specifically the continuation
+immediately after that resume which has never once completed successfully.
+
+A live TaskSchedule restart-survival test (kill `orlojworker` mid-nudge-
+wait, confirm it resumes correctly) remains the one item not run this
+session — the schedules are wired (`orloj-resources/task-schedules/`) but
+not fire-tested through an actual restart.
 
 ---
 
@@ -263,16 +314,40 @@ Full detail in `FINDINGS.md`. Headline items:
 **Patched (2):** no private-endpoint opt-in for plain HTTP tools; model
 gateway timeout hardcoded to 30s with no override.
 
-**Documented, not patched (6):** `stop_on_first_tool` doesn't propagate
+**Documented, not patched (9):** `stop_on_first_tool` doesn't propagate
 output in message-driven mode; trace-output formatting breaks
 `output_json_path` conditions; a delegate list with only a `default`
 condition never dispatches; delegating to your own upstream predecessor
-silently never dispatches; Memory controller has a restart-survival gap;
-Memory has no bulk-write API; an embedding `base_url` path inconsistency.
+silently never dispatches; Memory controller has a restart-survival gap
+(recurred every time `orlojd` restarted this session); Memory has no
+bulk-write API; an embedding `base_url` path inconsistency; **a claimed
+message can orphan permanently after an approval-checkpoint resume, with
+no automatic recovery — confirmed 4 for 4 across three independent sweep
+attempts**, the single most consequential finding for the scorecard's
+human-in-the-loop row; and an unexplained one-off approval auto-resolution
+from the very first pass, not reproduced since and likely an early,
+unrecognized instance of the mocks-port-conflict issue below.
 
 **Model-capability notes (not harness bugs):** `llama3.2:3b` fast but
-unreliable on multi-step tool-calling; `gpt-oss:20b` reliable but too slow
-on this hardware; `qwen3:4b` the practical middle ground.
+unreliable on multi-step tool-calling and on flat-argument tool-call
+formatting specifically; `granite4.1:3b` formats tool calls correctly but
+produces content in the wrong domain entirely (medical notes for a credit
+case, three times running); `gpt-oss:20b` reliable but too slow on this
+hardware; `qwen3.5:latest` too large to coexist in memory with the main
+model, causing graph-wide thrashing; `qwen3:4b` + `qwen3.5:0.8b` the
+practical, stable pair -- though even `qwen3:4b` was observed silently
+misrouting 3 of 12 cases in the full sweep by hallucinating a tool-call
+JSON blob instead of restating a real tool result, a reliability ceiling
+worth weighting heavily in any "trust this for automated routing" judgment
+independent of Orloj.
+
+**Environment note (not an Orloj or PoC-design issue):** a stray process
+from an unrelated, parallel Google ADK PoC investigation was squatting on
+the mocks' port for part of this session, silently corrupting seeded case
+data and causing at least two of the "misrouted" results above to be
+initially misdiagnosed as harness or model bugs before the real cause was
+found. Worth remembering when multiple parallel investigations reuse the
+same scaffolding code.
 
 **What this means for the scorecard:** Orloj's native constructs (Agent,
 AgentSystem graph with conditional/fan-out/join/delegate routing, Tool,
